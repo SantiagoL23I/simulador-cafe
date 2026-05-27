@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador CosechaPro - Datos Cenicafé</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Paleta de colores Café (Coffee Palette) */
+            --bg-dark: #1A0F0A;
+            --panel-bg: #2C1A14;
+            --panel-border: #4A2E1B;
+            --accent-gold: #D4A373;
+            --text-light: #FAEDCD;
+            --text-muted: #D4C4B7;
+            
+            /* Colores de los granos */
+            --ripe-color: #D32F2F; /* Rojo cereza */
+            --unripe-color: #4CAF50; /* Verde brillante */
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body, html {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            font-family: 'Inter', sans-serif;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .app-container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* --- PANEL IZQUIERDO --- */
+        .dashboard {
+            width: 420px;
+            background: var(--panel-bg);
+            border-right: 2px solid var(--panel-border);
+            display: flex;
+            flex-direction: column;
+            padding: 30px;
+            z-index: 10;
+            box-shadow: 10px 0 30px rgba(0,0,0,0.8);
+        }
+
+        .header {
+            margin-bottom: 25px;
+            border-bottom: 1px solid var(--panel-border);
+            padding-bottom: 20px;
+        }
+        .header h1 {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--accent-gold);
+            letter-spacing: 1px;
+        }
+        .header p {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 5px;
+        }
+
+        .module {
+            background: rgba(0,0,0,0.2);
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .module-title {
+            font-size: 11px;
+            color: var(--accent-gold);
+            text-transform: uppercase;
+            font-weight: 800;
+            margin-bottom: 15px;
+            letter-spacing: 1px;
+        }
+
+        /* Control RPM */
+        .rpm-display {
+            font-family: 'Roboto Mono', monospace;
+            font-size: 54px;
+            font-weight: 700;
+            text-align: center;
+            color: #FFF;
+            text-shadow: 0 0 15px rgba(212, 163, 115, 0.4);
+            margin-bottom: 10px;
+        }
+        .rpm-display span {
+            font-size: 18px;
+            color: var(--text-muted);
+        }
+
+        input[type=range] {
+            width: 100%;
+            height: 8px;
+            background: #1A0F0A;
+            border-radius: 4px;
+            appearance: none;
+            outline: none;
+            cursor: pointer;
+            border: 1px solid var(--panel-border);
+        }
+        input[type=range]::-webkit-slider-thumb {
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--accent-gold);
+            cursor: pointer;
+            border: 2px solid #FFF;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+        }
+
+        /* KPIs */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        .kpi-card {
+            background: rgba(0,0,0,0.3);
+            padding: 15px 10px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid var(--panel-border);
+        }
+        .kpi-val {
+            font-family: 'Roboto Mono', monospace;
+            font-size: 28px;
+            font-weight: 700;
+            display: block;
+        }
+        .kpi-label {
+            font-size: 10px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-top: 5px;
+            display: block;
+            font-weight: bold;
+        }
+
+        .text-ripe { color: var(--ripe-color); }
+        .text-unripe { color: var(--unripe-color); }
+
+        .info-box {
+            font-size: 13px;
+            line-height: 1.6;
+            color: var(--text-muted);
+            background: rgba(212, 163, 115, 0.1);
+            border-left: 4px solid var(--accent-gold);
+            padding: 15px;
+            border-radius: 0 4px 4px 0;
+            margin-top: auto;
+        }
+
+        /* --- ÁREA DE SIMULACIÓN --- */
+        .simulation-area {
+            flex-grow: 1;
+            position: relative;
+            background: radial-gradient(circle at 50% 50%, #3A2318 0%, #1A0F0A 100%);
+        }
+        
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .overlay-watermark {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            text-align: right;
+            pointer-events: none;
+            opacity: 0.8;
+        }
+        .overlay-watermark h2 {
+            font-size: 28px;
+            color: #FFF;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+        .overlay-watermark p {
+            font-family: 'Roboto Mono';
+            font-size: 12px;
+            color: var(--accent-gold);
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    
+    <!-- DASHBOARD IZQUIERDO -->
+    <div class="dashboard">
+        <div class="header">
+            <h1>DATA EXPERIMENTAL</h1>
+            <p>Parametrización Estricta - Cenicafé</p>
+        </div>
+
+        <div class="module">
+            <div class="module-title">Velocidad del Excitador</div>
+            <div class="rpm-display" id="ui-rpm">770<span>RPM</span></div>
+            <input type="range" id="slider-rpm" min="200" max="1100" value="770" step="10">
+            <div style="display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); font-weight: bold; margin-top: 5px;">
+                <span>200</span>
+                <span style="color:var(--accent-gold);">690 (Pico)</span>
+                <span>1100</span>
+            </div>
+        </div>
+
+        <div class="module">
+            <div class="module-title">Rendimiento (Datos de Tabla)</div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <span class="kpi-val text-ripe" id="ui-eff">0%</span>
+                    <span class="kpi-label">Eficiencia (Maduros)</span>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-val text-unripe" id="ui-err">0%</span>
+                    <span class="kpi-label">Error (Verdes)</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="info-box">
+            <strong>Modo Guiado por Datos:</strong><br>
+            La animación no se rige por probabilidades aleatorias. Los granos caen o <strong>regresan a la rama automáticamente</strong> para coincidir de manera exacta con los porcentajes de la tabla de parametrización para cada frecuencia.
+        </div>
+    </div>
+
+    <!-- CANVAS DERECHO -->
+    <div class="simulation-area" id="canvas-container">
+        <canvas id="sim-canvas"></canvas>
+        <div class="overlay-watermark">
+            <h2>COSECHAPRO V3</h2>
+            <p>Visualización de Matriz de Datos</p>
+        </div>
+    </div>
+
+</div>
+
+<script>
+/**
+ * SIMULADOR DIRIGIDO POR DATOS (DATA-DRIVEN)
+ * Replicando exactamente la tabla de Excel proporcionada.
+ */
+
+// 1. DATASET DE CENICAFÉ (Extraído de tu tabla)
+const dataTable = [
+    { rpm: 200, ripe: 0.41, unripe: 0 },
+    { rpm: 210, ripe: 0.66, unripe: 0 },
+    { rpm: 220, ripe: 0.66, unripe: 0 },
+    { rpm: 230, ripe: 0.75, unripe: 0 },
+    { rpm: 240, ripe: 0.91, unripe: 0 },
+    { rpm: 250, ripe: 1.08, unripe: 0 },
+    { rpm: 260, ripe: 1.16, unripe: 0 },
+    { rpm: 270, ripe: 1.25, unripe: 0 },
+    { rpm: 280, ripe: 1.5, unripe: 0 },
+    { rpm: 290, ripe: 1.66, unripe: 0 },
+    { rpm: 300, ripe: 1.75, unripe: 0 },
+    { rpm: 310, ripe: 2.16, unripe: 0 },
+    { rpm: 320, ripe: 2.5, unripe: 0 },
+    { rpm: 330, ripe: 2.83, unripe: 0 },
+    { rpm: 340, ripe: 3.25, unripe: 0 },
+    { rpm: 350, ripe: 3.5, unripe: 0 },
+    { rpm: 360, ripe: 4.41, unripe: 0 },
+    { rpm: 370, ripe: 5.25, unripe: 0 },
+    { rpm: 380, ripe: 6.16, unripe: 0 },
+    { rpm: 390, ripe: 7.16, unripe: 0 },
+    { rpm: 400, ripe: 8.5, unripe: 0 },
+    { rpm: 410, ripe: 10.33, unripe: 0 },
+    { rpm: 420, ripe: 12.58, unripe: 0 },
+    { rpm: 430, ripe: 14.08, unripe: 0 },
+    { rpm: 440, ripe: 16.5, unripe: 0 },
+    { rpm: 450, ripe: 18.5, unripe: 0 },
+    { rpm: 460, ripe: 21.58, unripe: 0 },
+    { rpm: 470, ripe: 25.0, unripe: 0 },
+    { rpm: 480, ripe: 28.25, unripe: 0 },
+    { rpm: 490, ripe: 31.0, unripe: 0 },
+    { rpm: 500, ripe: 34.41, unripe: 0 },
+    { rpm: 510, ripe: 39.08, unripe: 0 },
+    { rpm: 520, ripe: 42.83, unripe: 0 },
+    { rpm: 530, ripe: 47.33, unripe: 0 },
+    { rpm: 540, ripe: 51.58, unripe: 0 },
+    { rpm: 550, ripe: 55.58, unripe: 0 },
+    { rpm: 560, ripe: 58.75, unripe: 0 },
+    { rpm: 570, ripe: 62.83, unripe: 0.08 },
+    { rpm: 580, ripe: 67.41, unripe: 0.16 },
+    { rpm: 590, ripe: 71.08, unripe: 0.16 },
+    { rpm: 600, ripe: 74.41, unripe: 0.16 },
+    { rpm: 610, ripe: 77.91, unripe: 0.16 },
+    { rpm: 620, ripe: 81.16, unripe: 0.25 },
+    { rpm: 630, ripe: 83.91, unripe: 0.41 },
+    { rpm: 640, ripe: 86.0, unripe: 0.41 },
+    { rpm: 650, ripe: 87.16, unripe: 0.41 },
+    { rpm: 660, ripe: 88.0, unripe: 0.5 },
+    { rpm: 670, ripe: 88.83, unripe: 0.5 },
+    { rpm: 680, ripe: 89.16, unripe: 0.58 },
+    { rpm: 690, ripe: 89.58, unripe: 0.58 },
+    { rpm: 700, ripe: 88.41, unripe: 0.83 },
+    { rpm: 710, ripe: 85.33, unripe: 0.83 },
+    { rpm: 720, ripe: 81.08, unripe: 0.91 },
+    { rpm: 730, ripe: 77.5, unripe: 1.08 },
+    { rpm: 740, ripe: 71.75, unripe: 1.5 },
+    { rpm: 750, ripe: 66.83, unripe: 1.75 },
+    { rpm: 760, ripe: 61.58, unripe: 2.25 },
+    { rpm: 770, ripe: 54.33, unripe: 2.91 },
+    { rpm: 780, ripe: 48.66, unripe: 3.41 },
+    { rpm: 790, ripe: 41.0, unripe: 3.83 },
+    { rpm: 800, ripe: 35.16, unripe: 4.41 },
+    { rpm: 810, ripe: 30.0, unripe: 5.08 },
+    { rpm: 820, ripe: 24.75, unripe: 5.91 },
+    { rpm: 830, ripe: 19.33, unripe: 6.5 },
+    { rpm: 840, ripe: 14.91, unripe: 6.91 },
+    { rpm: 850, ripe: 11.5, unripe: 7.5 },
+    { rpm: 860, ripe: 9.0, unripe: 9.08 },
+    { rpm: 870, ripe: 6.66, unripe: 10.33 },
+    { rpm: 880, ripe: 4.83, unripe: 11.66 },
+    { rpm: 890, ripe: 3.08, unripe: 13.5 },
+    { rpm: 900, ripe: 2.0, unripe: 14.91 },
+    { rpm: 910, ripe: 1.66, unripe: 16.25 },
+    { rpm: 920, ripe: 1.25, unripe: 17.58 },
+    { rpm: 930, ripe: 0.91, unripe: 19.5 },
+    { rpm: 940, ripe: 0.5, unripe: 21.58 },
+    { rpm: 950, ripe: 0.41, unripe: 24.66 },
+    { rpm: 960, ripe: 0.25, unripe: 27.33 },
+    { rpm: 970, ripe: 0, unripe: 29.0 },
+    { rpm: 980, ripe: 0, unripe: 30.08 },
+    { rpm: 990, ripe: 0, unripe: 32.91 },
+    { rpm: 1000, ripe: 0, unripe: 34.75 },
+    { rpm: 1010, ripe: 0, unripe: 36.5 },
+    { rpm: 1020, ripe: 0, unripe: 38.5 },
+    { rpm: 1030, ripe: 0, unripe: 39.5 },
+    { rpm: 1040, ripe: 0, unripe: 40.16 },
+    { rpm: 1050, ripe: 0, unripe: 41.0 },
+    { rpm: 1060, ripe: 0, unripe: 41.08 },
+    { rpm: 1070, ripe: 0, unripe: 41.25 },
+    { rpm: 1080, ripe: 0, unripe: 40.75 },
+    { rpm: 1090, ripe: 0, unripe: 40.08 },
+    { rpm: 1100, ripe: 0, unripe: 37.75 }
+];
+
+// Función para obtener los datos de la tabla (Interpolación Lineal si es necesario)
+function getDataForRPM(rpm) {
+    // Si el RPM es exacto a la tabla
+    const exactMatch = dataTable.find(d => d.rpm === rpm);
+    if (exactMatch) return exactMatch;
+
+    // Interpolación lineal
+    let lower = dataTable[0];
+    let upper = dataTable[dataTable.length - 1];
+    
+    for(let i=0; i<dataTable.length-1; i++) {
+        if (rpm >= dataTable[i].rpm && rpm <= dataTable[i+1].rpm) {
+            lower = dataTable[i];
+            upper = dataTable[i+1];
+            break;
+        }
+    }
+    
+    const range = upper.rpm - lower.rpm;
+    if (range === 0) return lower;
+    
+    const factor = (rpm - lower.rpm) / range;
+    return {
+        rpm: rpm,
+        ripe: lower.ripe + (upper.ripe - lower.ripe) * factor,
+        unripe: lower.unripe + (upper.unripe - lower.unripe) * factor
+    };
+}
+
+
+// 2. CONFIGURACIÓN DEL CANVAS Y OBJETOS VISUALES
+const canvas = document.getElementById('sim-canvas');
+const ctx = canvas.getContext('2d');
+const container = document.getElementById('canvas-container');
+
+const uiRpm = document.getElementById('ui-rpm');
+const uiEff = document.getElementById('ui-eff');
+const uiErr = document.getElementById('ui-err');
+const sliderRpm = document.getElementById('slider-rpm');
+
+let beans = [];
+let branches = [];
+let time = 0;
+
+// Para que los porcentajes se vean bien, crearemos 100 maduros y 50 verdes.
+// Así, si cae el 54%, exactamente 54 granos rojos caen.
+const TOTAL_RIPE = 100;
+const TOTAL_UNRIPE = 50;
+
+class Branch {
+    constructor(yPos) {
+        this.yPos = yPos;
+        this.points = [];
+        this.generatePoints();
+    }
+    generatePoints() {
+        this.points = [];
+        for (let i = -50; i <= (canvas.width || 1200) + 50; i += 50) {
+            this.points.push({
+                x: i,
+                baseY: this.yPos + Math.sin(i * 0.015) * 15,
+                y: this.yPos
+            });
+        }
+    }
+    draw(omega) {
+        ctx.beginPath();
+        ctx.moveTo(this.points[0].x, this.points[0].baseY);
+        for (let i = 0; i < this.points.length; i++) {
+            // Vibración general de la rama
+            this.points[i].y = this.points[i].baseY + Math.sin(time * omega) * 3;
+            if (i > 0) {
+                const xc = (this.points[i-1].x + this.points[i].x) / 2;
+                const yc = (this.points[i-1].y + this.points[i].y) / 2;
+                ctx.quadraticCurveTo(this.points[i-1].x, this.points[i-1].y, xc, yc);
+            }
+        }
+        ctx.strokeStyle = '#5D4037';
+        ctx.lineWidth = 12;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+    }
+}
+
+class Bean {
+    constructor(branchIndex, xPos, type) {
+        this.branchIndex = branchIndex;
+        this.baseX = xPos;
+        this.type = type;
+        
+        this.isDetached = false;
+        
+        // Coordenadas
+        this.x = 0;
+        this.y = 0;
+        this.vx = 0;
+        this.vy = 0;
+        this.angle = 0;
+        this.peduncleLength = 15 + Math.random() * 20;
+
+        if (this.type === 'ripe') {
+            this.colorMain = '#D32F2F'; // Rojo
+            this.colorDark = '#8B0000';
+            this.size = 14 + Math.random() * 2;
+            this.resFreq = 690; // Para animación visual
+        } else {
+            this.colorMain = '#4CAF50'; // Verde de color verde
+            this.colorDark = '#1B5E20';
+            this.size = 12 + Math.random() * 2;
+            this.resFreq = 1050; // Para animación visual
+        }
+    }
+
+    // Función mágica: si le decimos que se reenganche, vuelve inmediatamente a su lugar
+    attach() {
+        if (this.isDetached) {
+            this.isDetached = false;
+            this.vx = 0;
+            this.vy = 0;
+        }
+    }
+
+    // Función mágica: se desprende con una velocidad inicial aleatoria
+    detach() {
+        if (!this.isDetached) {
+            this.isDetached = true;
+            this.vx = (Math.random() - 0.5) * 6;
+            this.vy = -Math.random() * 3;
+        }
+    }
+
+    updateAndDraw(rpm, engineOmega, branchPoints) {
+        // Encontrar Y de la rama
+        let branchY = branchPoints[0].y; 
+        for(let i=0; i<branchPoints.length-1; i++) {
+            if(this.baseX >= branchPoints[i].x && this.baseX <= branchPoints[i+1].x) {
+                let t = (this.baseX - branchPoints[i].x) / (branchPoints[i+1].x - branchPoints[i].x);
+                branchY = branchPoints[i].y + t * (branchPoints[i+1].y - branchPoints[i].y);
+                break;
+            }
+        }
+
+        if (this.isDetached) {
+            // Caída libre
+            this.vy += 0.5; // Gravedad
+            this.x += this.vx;
+            this.y += this.vy;
+            this.angle += this.vx * 0.05;
+        } else {
+            // Animación visual de estar colgado. 
+            // La amplitud visual es mayor si las RPM están cerca de su frecuencia resonante.
+            const diff = Math.abs(rpm - this.resFreq);
+            // Simulación visual de amplitud: máxima cuando diff es 0
+            const visualAmp = Math.max(1, 30 - diff * 0.1); 
+            
+            this.angle = Math.sin(time * engineOmega + this.baseX) * (visualAmp * 0.02);
+            this.x = this.baseX + Math.sin(this.angle) * this.peduncleLength;
+            this.y = branchY + Math.cos(this.angle) * this.peduncleLength;
+
+            // Pedúnculo
+            ctx.beginPath();
+            ctx.moveTo(this.baseX, branchY);
+            ctx.lineTo(this.x, this.y);
+            ctx.strokeStyle = '#8D6E63';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+        }
+
+        // Dibujar Grano
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.angle);
+        
+        const grad = ctx.createRadialGradient(-this.size/4, -this.size/4, this.size/5, 0, 0, this.size);
+        grad.addColorStop(0, '#FFF'); 
+        grad.addColorStop(0.3, this.colorMain);
+        grad.addColorStop(1, this.colorDark);
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, this.size * 0.75, this.size, 0, 0, Math.PI * 2);
+        ctx.fill();
+        
+        ctx.beginPath();
+        ctx.moveTo(0, -this.size*0.6);
+        ctx.quadraticCurveTo(-this.size*0.4, 0, 0, this.size*0.6);
+        ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.restore();
+    }
+}
+
+// 3. INICIALIZACIÓN Y BUCLE PRINCIPAL
+function initSimulation() {
+    let w = container.clientWidth;
+    let h = container.clientHeight;
+    if (w === 0) { w = window.innerWidth - 420; h = window.innerHeight; }
+    
+    canvas.width = w;
+    canvas.height = h;
+
+    branches = [];
+    beans = [];
+    
+    // Crear 4 ramas
+    for (let i=0; i<4; i++) {
+        branches.push(new Branch(canvas.height * (0.2 + i*0.2)));
+    }
+
+    // Crear 100 Maduros
+    for (let i=0; i<TOTAL_RIPE; i++) {
+        const bIdx = i % branches.length;
+        const xPos = 40 + Math.random() * (canvas.width - 80);
+        beans.push(new Bean(bIdx, xPos, 'ripe'));
+    }
+    
+    // Crear 50 Verdes
+    for (let i=0; i<TOTAL_UNRIPE; i++) {
+        const bIdx = i % branches.length;
+        const xPos = 40 + Math.random() * (canvas.width - 80);
+        beans.push(new Bean(bIdx, xPos, 'unripe'));
+    }
+
+    requestAnimationFrame(renderLoop);
+}
+
+function renderLoop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    time += 0.3;
+
+    const rpm = parseInt(sliderRpm.value);
+    const engineOmega = (rpm / 60) * 2 * Math.PI;
+
+    // 1. OBTENER DATOS EXACTOS DE LA TABLA
+    const data = getDataForRPM(rpm);
+    
+    // Actualizar UI
+    uiRpm.innerHTML = `${rpm}<span>RPM</span>`;
+    uiEff.innerText = data.ripe.toFixed(2) + "%";
+    uiErr.innerText = data.unripe.toFixed(2) + "%";
+
+    // 2. LÓGICA DE CONTROL MAESTRO (Forzar a que coincida con la tabla)
+    // Calculamos cuántos deben estar caídos (target)
+    const targetDetachedRipe = Math.floor((data.ripe / 100) * TOTAL_RIPE);
+    const targetDetachedUnripe = Math.floor((data.unripe / 100) * TOTAL_UNRIPE);
+
+    // Contar cuántos están caídos actualmente
+    let currentDetachedRipe = 0;
+    let currentDetachedUnripe = 0;
+    
+    const ripeBeans = beans.filter(b => b.type === 'ripe');
+    const unripeBeans = beans.filter(b => b.type === 'unripe');
+    
+    ripeBeans.forEach(b => { if(b.isDetached) currentDetachedRipe++; });
+    unripeBeans.forEach(b => { if(b.isDetached) currentDetachedUnripe++; });
+
+    // AJUSTAR MADUROS
+    if (currentDetachedRipe < targetDetachedRipe) {
+        // Soltar maduros al azar hasta llegar a la meta
+        const attachedRipe = ripeBeans.filter(b => !b.isDetached);
+        if(attachedRipe.length > 0) {
+            // Soltar 1 por frame para un efecto de "lluvia"
+            attachedRipe[Math.floor(Math.random() * attachedRipe.length)].detach();
+        }
+    } else if (currentDetachedRipe > targetDetachedRipe) {
+        // Re-enganchar maduros (Vuelven automáticamente)
+        const detachedRipes = ripeBeans.filter(b => b.isDetached);
+        if(detachedRipes.length > 0) {
+            // Re-enganchar todos los que sobran al instante
+            const diff = currentDetachedRipe - targetDetachedRipe;
+            for(let i=0; i<diff; i++) {
+                detachedRipes[i].attach();
+            }
+        }
+    }
+
+    // AJUSTAR VERDES
+    if (currentDetachedUnripe < targetDetachedUnripe) {
+        const attachedUnripe = unripeBeans.filter(b => !b.isDetached);
+        if(attachedUnripe.length > 0) {
+            attachedUnripe[Math.floor(Math.random() * attachedUnripe.length)].detach();
+        }
+    } else if (currentDetachedUnripe > targetDetachedUnripe) {
+        const detachedUnripes = unripeBeans.filter(b => b.isDetached);
+        if(detachedUnripes.length > 0) {
+            const diff = currentDetachedUnripe - targetDetachedUnripe;
+            for(let i=0; i<diff; i++) {
+                detachedUnripes[i].attach();
+            }
+        }
+    }
+
+    // 3. RENDERIZAR
+    branches.forEach(branch => branch.draw(engineOmega));
+
+    // Ordenar: desprendidos encima
+    beans.sort((a,b) => (a.isDetached === b.isDetached) ? 0 : a.isDetached ? 1 : -1);
+    
+    beans.forEach(bean => {
+        bean.updateAndDraw(rpm, engineOmega, branches[bean.branchIndex].points);
+    });
+
+    requestAnimationFrame(renderLoop);
+}
+
+// Iniciar al cargar
+window.addEventListener('resize', initSimulation);
+window.onload = () => { setTimeout(initSimulation, 100); };
+
+</script>
+</body>
+</html>
